@@ -1,2 +1,8 @@
 .venv
 .env
+*__pycache__
+*.pdf
+*.xlsx
+*.parquet
+*.csv
+*.html
