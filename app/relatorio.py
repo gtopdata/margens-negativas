@@ -364,7 +364,7 @@ def pg_produtos(rel: Relatorio, pl: Plano, data: str) -> str:
     c += el("a panel", "", left=25, top=base, width=545.28, height=76)
     c += el("a b", "O que ajustar no próximo relatório", left=37, top=base + 9.5, font="700 10.1pt/14pt 'Lato'", color=NAVY)
     ajustes = (
-        f"O campo Desc. R$ não consta na base atual e aparece como traço nas {num(rel.n_linhas, 0)} linhas; o Sellout está preenchido em {num(rel.sellout_linhas, 0)}. "
+        f"O Sellout está preenchido em {num(rel.sellout_linhas, 0)} das {num(rel.n_linhas, 0)} linhas e aparece como traço nas demais. "
         f"A base já traz a margem de contribuição em reais ({brl(rel.mc_total)} no total): use-a para priorizar os maiores prejuízos.<br>"
         "O Comercial pode revisar as ofertas comuns e cada loja pode conferir seus descontos locais. "
         "Inclua também o período das vendas para separar ocorrências do dia de problemas que se repetem ao longo da semana."
@@ -506,8 +506,8 @@ def pg_loja(rel: Relatorio, pl: Plano, i: int, data: str) -> str:
     fs = min(7.6, rh * 0.78)
     fs_nome = min(7.4, fs - 0.1)
     c += tabela_cabecalho(top, th, 25, PW - MARG, [
-        ("Código", "l", 29), ("Produto", "l", 68), ("Lojas", "c", 263), ("Oferta", "c", 292), ("Unit. R$", "r", 349),
-        ("Qtd.", "r", 386), ("Venda R$", "r", 434), ("Margem", "r", 482), ("Desc. R$", "r", 523), ("Sellout R$", "r", 565)], 7.2)
+        ("Código", "l", 29), ("Produto", "l", 68), ("Lojas", "c", 263), ("Oferta", "c", 292), ("Unit. R$", "r", 375),
+        ("Qtd.", "r", 420), ("Venda R$", "r", 472), ("Margem", "r", 521), ("Sellout R$", "r", 565)], 7.2)
     y = top + th
     grupo, anterior = -1, None
     for ln in linhas:
@@ -555,11 +555,10 @@ def _linha_loja(ln: Linha, n_lojas: int, y: float, h: float, fs: float, fs_nome:
         nome,
         cel(lojas_html, "c", 263, f"font:400 {fs:.2f}pt/{h:.2f}pt 'Lato';{lojas_cor}"),
         cel("Sim" if ln.oferta else "Não", "c", 292, f"font:400 {fs - 0.1:.2f}pt/{h:.2f}pt 'Lato';color:{TEAL if ln.oferta else MUTED}"),
-        cel(unit, "r", 349, f"font:400 {fs:.2f}pt/{h:.2f}pt 'Lato'"),
-        cel(num(ln.qtd), "r", 386, f"font:400 {fs:.2f}pt/{h:.2f}pt 'Lato'"),
-        cel(num(ln.venda), "r", 434, f"font:700 {fs:.2f}pt/{h:.2f}pt 'Lato';color:{NAVY}"),
-        cel(marg, "r", 482, f"font:400 {fs:.2f}pt/{h:.2f}pt 'Lato'"),
-        cel(dash, "r", 523, f"font:400 {fs:.2f}pt/{h:.2f}pt 'Lato'"),
+        cel(unit, "r", 375, f"font:400 {fs:.2f}pt/{h:.2f}pt 'Lato'"),
+        cel(num(ln.qtd), "r", 420, f"font:400 {fs:.2f}pt/{h:.2f}pt 'Lato'"),
+        cel(num(ln.venda), "r", 472, f"font:700 {fs:.2f}pt/{h:.2f}pt 'Lato';color:{NAVY}"),
+        cel(marg, "r", 521, f"font:400 {fs:.2f}pt/{h:.2f}pt 'Lato'"),
         cel(sell, "r", 565, f"font:400 {fs:.2f}pt/{h:.2f}pt 'Lato'"),
     ]
     return _linha_abs(fundo, y, h, cels)
