@@ -22,7 +22,7 @@ def html_para_pdf(html_path: Path, pdf_path: Path, toc: list[tuple[int, str, int
     with tempfile.TemporaryDirectory() as perfil, tempfile.TemporaryDirectory() as tmp:
         bruto = Path(tmp) / "bruto.pdf"
         cmd = [
-            str(navegador), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+            str(navegador), "--headless=new", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage", "--no-pdf-header-footer",
             f"--user-data-dir={perfil}", "--virtual-time-budget=20000",
             f"--print-to-pdf={bruto}", html_path.resolve().as_uri(),
         ]
