@@ -416,14 +416,9 @@ def pg_matriz(rel: Relatorio, pl: Plano, idx: int, data: str) -> str:
     hdr = [("Código", "l", 29), ("Produto", "l", 68), ("Lojas", "r", 271), ("Vendas (R$)", "r", 345)]
     for t, al, x in hdr:
         c += _cel_abs(t, al, x, top, 19, "font:700 7.7pt/19pt 'Lato';color:#fff", base=(0.0, LW))
-    grupos = {}
     for i, l in enumerate(lojas):
         cx = x_lojas0 + pitch * (i + 0.5)
         c += el("a c", l.codigo, left=cx - 10, top=top, width=20, height=19, font="700 6.6pt/19pt 'Lato'", color="#fff")
-        if i and l.codigo[0] != lojas[i - 1].codigo[0]:
-            grupos[i] = x_lojas0 + pitch * i
-    for x in grupos.values():
-        c += el("a", "", left=x - 0.3, top=top + 2, height=15, border_left=".6pt solid #7990b0")
 
     y = top + 19
     corpo_ini = y
@@ -449,11 +444,8 @@ def pg_matriz(rel: Relatorio, pl: Plano, idx: int, data: str) -> str:
                 fundo_cel = {"oferta": AZUL, "fora": LARANJA,
                              "ambos": f"linear-gradient(135deg,{AZUL} 50%,{LARANJA} 50%)"}[estado]
                 marcas += (f'<a class="cel" href="#loja-{l.codigo}" style="left:{cx - 5.7:.2f}pt;top:{(rh - 7.7) / 2:.2f}pt;background:{fundo_cel}"></a>')
-        for x in grupos.values():
-            marcas += f'<span class="a" style="left:{x - 25 - 0.25:.2f}pt;top:0;height:{rh}pt;border-left:.5pt solid #ccd9e9"></span>'
-        sep = i % 6 == 5 and i != len(produtos) - 1
         c += (f'<div class="a {fundo}" id="m{p.codigo}" style="left:25pt;top:{y:.2f}pt;width:{x_fim - 25:.2f}pt;height:{rh}pt;'
-              f'{"border-bottom:.5pt solid #d5e1ef;" if sep else ""}">{"".join(cels)}{marcas}</div>')
+              f'">{"".join(cels)}{marcas}</div>')
         y += rh
 
     # rodapé da matriz

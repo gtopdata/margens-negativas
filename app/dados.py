@@ -98,6 +98,9 @@ def _norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
+BANDEIRAS_PERMITIDAS = {"Rede Top", "Preceiro"}
+
+
 def _col(df: pd.DataFrame, *candidatos: str) -> str:
     """Acha uma coluna ignorando acento/pontuação (o parquet traz 'Cód.', 'Região'...)."""
     import unicodedata
@@ -169,6 +172,7 @@ def carregar() -> Relatorio:
         _col(fato, "Valor Venda"): "venda",
         _col(fato, "Sellout"): "sellout",
     })
+    fato["loja"] = pd.to_numeric(fato["loja"], errors="raise").astype(int)
     fato = (
         fato.groupby(["codigo", "loja", "oferta"], as_index=False)[["mc", "qtd", "venda", "sellout"]].sum()
     )
@@ -180,6 +184,11 @@ def carregar() -> Relatorio:
     ausentes = set(fato["loja"].unique()) - set(dim.index)
     if ausentes:
         raise ValueError(f"Lojas do fato sem cadastro na dim_unidade: {sorted(ausentes)}")
+
+    # Mantém apenas as bandeiras Rede Top e Preceiro (exclui CDs / demais)
+    c_band = _col(dim, "Bandeira")
+    lojas_ok = dim.index[dim[c_band].astype(str).str.strip().isin(BANDEIRAS_PERMITIDAS)]
+    fato = fato[fato["loja"].isin(lojas_ok)].copy()
 
     nomes = _nomes_produto(sorted(fato["codigo"].unique().tolist()))
     fato["nome"] = fato["codigo"].map(nomes)
