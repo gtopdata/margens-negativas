@@ -1,0 +1,131 @@
+{
+  "name": "Margens Negativas - Relatório diário",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Fluxo 1 - Agendamento\nTodo dia às 07:00 executa o container no servidor via SSH.\nO script gera um PDF por destinatário/recorte de lojas e faz um POST no webhook para cada um.\n\n## Fluxo 2 - Envio\nRecebe cada PDF e envia por e-mail (Para + BCC oculto).\nDestinatários, BCC (EMAIL_OCULTO) e a trava EMAIL_TESTE vêm do .env do script.",
+        "height": 260,
+        "width": 420
+      },
+      "id": "5f0f6a52-0d1a-4c37-9a10-000000000001",
+      "name": "Notas",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "5f0f6a52-0d1a-4c37-9a10-000000000002",
+      "name": "Todo dia 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        300,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "command": "docker run --rm --env-file /opt/margens-negativas/.env -v /mnt/CAMINHO_DO_CIFS/PASTA_PARQUETS:/data/input:ro -v /opt/margens-negativas/data/reference:/data/reference:ro -v /opt/margens-negativas/data/output:/data/output margens-negativas"
+      },
+      "id": "5f0f6a52-0d1a-4c37-9a10-000000000003",
+      "name": "Gerar relatório (docker run)",
+      "type": "n8n-nodes-base.ssh",
+      "typeVersion": 1,
+      "position": [
+        540,
+        120
+      ],
+      "credentials": {
+        "sshPassword": {
+          "id": "",
+          "name": "SSH servidor Linux"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "margens-negativas-email",
+        "options": {}
+      },
+      "id": "5f0f6a52-0d1a-4c37-9a10-000000000004",
+      "name": "Webhook recebe PDF",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        300,
+        380
+      ],
+      "webhookId": "5f0f6a52-0d1a-4c37-9a10-0000000000a1"
+    },
+    {
+      "parameters": {
+        "fromEmail": "relatorios@SEU_DOMINIO.com.br",
+        "toEmail": "={{ $json.body.para.replace(/;/g, ',') }}",
+        "subject": "={{ $json.body.assunto }}",
+        "emailFormat": "text",
+        "text": "={{ $json.body.corpo }}",
+        "options": {
+          "attachments": "arquivo"
+        },
+        "bccEmail": "={{ ($json.body.bcc || '').replace(/;/g, ',') }}"
+      },
+      "id": "5f0f6a52-0d1a-4c37-9a10-000000000005",
+      "name": "Enviar e-mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        540,
+        380
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Todo dia 07:00": {
+      "main": [
+        [
+          {
+            "node": "Gerar relatório (docker run)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook recebe PDF": {
+      "main": [
+        [
+          {
+            "node": "Enviar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

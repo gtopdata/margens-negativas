@@ -159,7 +159,9 @@ def _nome_loja(resumo: str) -> str:
 
 
 # ------------------------------------------------------------------ carga
-def carregar() -> Relatorio:
+def carregar(lojas: set[int] | None = None) -> Relatorio | None:
+    """Monta o relatório. `lojas` restringe às unidades informadas (None = todas).
+    Devolve None se não sobrar nenhuma linha de margem negativa para esse recorte."""
     fato = pd.read_parquet(ARQUIVO_FATO)
     dim = pd.read_parquet(ARQUIVO_DIM_UNIDADE)
 
@@ -189,6 +191,10 @@ def carregar() -> Relatorio:
     c_band = _col(dim, "Bandeira")
     lojas_ok = dim.index[dim[c_band].astype(str).str.strip().isin(BANDEIRAS_PERMITIDAS)]
     fato = fato[fato["loja"].isin(lojas_ok)].copy()
+    if lojas is not None:
+        fato = fato[fato["loja"].isin(lojas)].copy()
+    if fato.empty:
+        return None
 
     nomes = _nomes_produto(sorted(fato["codigo"].unique().tolist()))
     fato["nome"] = fato["codigo"].map(nomes)

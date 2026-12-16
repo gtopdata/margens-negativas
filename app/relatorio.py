@@ -133,13 +133,16 @@ def el(cls: str, inner: str = "", tag: str = "div", href: str | None = None, id_
 
 NAV = [("Resumo", "#p-resumo", "resumo"), ("Produtos", "#p-produtos", "produtos"),
        ("Matriz", "#p-matriz-1", "matriz"), ("Lojas", "", "lojas")]
+# Recortes sem produto em mais de uma loja (ex.: 1 loja) não têm as páginas Produtos/Matriz.
+_NAV_SEM_MULTI = [n for n in NAV if n[2] in ("resumo", "lojas")]
+_nav_atual = NAV
 
 
 def pagina(id_: str, corpo: str, ativo: str, n: int, total: int, primeira_loja: str, data: str, land: bool = False) -> str:
     w, h = (LW, LH) if land else (PW, PH)
     nav = "".join(
         f'<a class="{"on" if chave == ativo else ""}" href="{href or "#loja-" + primeira_loja}">{rot}</a>'
-        for rot, href, chave in NAV
+        for rot, href, chave in _nav_atual
     )
     cab = (
         el("a topbar", width=w)
@@ -206,6 +209,8 @@ class Plano:
 
 
 def planejar(rel: Relatorio) -> Plano:
+    if not rel.multi:  # só Resumo + páginas das lojas
+        return Plano([], {}, total=1 + len(rel.lojas), p_matriz0=2, p_loja0=2)
     paginas: list[list[Produto]] = [[]]
     usado = 0.0
     for p in rel.multi:
@@ -224,13 +229,16 @@ def pg_resumo(rel: Relatorio, pl: Plano, data: str) -> str:
     lojas = sorted(rel.lojas, key=lambda l: -l.venda)
     maxv = max(l.venda for l in lojas)
     c = el("a mx", "Margem negativa por loja", left=25, top=33.5, font_size=23, line_height="28pt")
-    c += el("a", f"Os {rel.n_varias} produtos com margem negativa em mais de uma loja concentram {pct(rel.pct_multi)} das vendas listadas.",
-            left=25, top=64.3, font="400 10pt/14pt 'Lato'")
+    if rel.multi:
+        sub_resumo = f"Os {rel.n_varias} produtos com margem negativa em mais de uma loja concentram {pct(rel.pct_multi)} das vendas listadas."
+    else:
+        sub_resumo = f"{rel.n_produtos} produtos com margem negativa, somando {brl(rel.venda_total)} em vendas."
+    c += el("a", sub_resumo, left=25, top=64.3, font="400 10pt/14pt 'Lato'")
     c += kpis(88, 51, 7.2, 26.6, [
         ("Vendas com margem negativa", brl(rel.venda_total), True), ("Produtos distintos", str(rel.n_produtos), False),
         ("Em uma só loja", str(rel.n_so_uma), False), ("Em várias lojas", str(rel.n_varias), False),
         ("Vendas em oferta", pct(rel.pct_oferta), False)])
-    c += el("a mx", f"{len(lojas)} lojas por valor de venda", left=25, top=149.5, font_size=12.5, line_height="17pt")
+    c += el("a mx", f"{len(lojas)} {'loja' if len(lojas) == 1 else 'lojas'} por valor de venda", left=25, top=149.5, font_size=12.5, line_height="17pt")
     c += el("a b r", "Clique na loja para abrir o detalhamento", right=MARG, top=152.7, font=f"700 8.1pt/12pt 'Lato'", color=MUTED)
 
     top, rh = 172.0, 16.7
@@ -293,7 +301,11 @@ def pg_produtos(rel: Relatorio, pl: Plano, data: str) -> str:
     # painel das faixas
     n10 = next(f for f in rel.faixas if f["rotulo"].startswith("10"))
     c += el("a panel", "", left=25, top=92, width=545.28, height=94)
-    c += el("a b", f"{n10['n']} produtos aparecem em pelo menos 10 lojas e somam {pct(n10['venda'] / rel.venda_total * 100)} das vendas listadas.",
+    if n10["n"]:
+        manchete = f"{n10['n']} produtos aparecem em pelo menos 10 lojas e somam {pct(n10['venda'] / rel.venda_total * 100)} das vendas listadas."
+    else:
+        manchete = f"{rel.n_varias} produtos aparecem em mais de uma loja e somam {pct(rel.pct_multi)} das vendas listadas."
+    c += el("a b", manchete,
             left=37, top=100.7, font="700 10.8pt/15pt 'Lato'", color=NAVY)
     cores = ["#91a5bd", "#519ab6", "#117883", AZUL]
     x, larg_total = 37.0, 520.28
@@ -560,16 +572,20 @@ def _linha_loja(ln: Linha, n_lojas: int, y: float, h: float, fs: float, fs_nome:
 def gerar_html(rel: Relatorio, hoje: date | None = None) -> tuple[str, list[tuple[int, str, int]]]:
     """Retorna (html, sumário para os marcadores do PDF: (nível, título, página))."""
     data = (hoje or date.today()).strftime("%d/%m/%Y")
+    global _nav_atual
+    _nav_atual = NAV if rel.multi else _NAV_SEM_MULTI
     pl = planejar(rel)
     for k, loja in enumerate(rel.lojas):
         loja.pagina = pl.p_loja0 + k
 
-    paginas = [pg_resumo(rel, pl, data), pg_produtos(rel, pl, data)]
-    paginas += [pg_matriz(rel, pl, k, data) for k in range(len(pl.matriz))]
+    paginas = [pg_resumo(rel, pl, data)]
+    toc = [(1, "Resumo por loja", 1)]
+    if rel.multi:
+        paginas.append(pg_produtos(rel, pl, data))
+        paginas += [pg_matriz(rel, pl, k, data) for k in range(len(pl.matriz))]
+        toc += [(1, "Produtos em várias lojas", 2), (1, "Matriz de produtos e lojas", 3)]
+        toc += [(2, f"Matriz  –  Parte {k + 1}", 3 + k) for k in range(1, len(pl.matriz))]
     paginas += [pg_loja(rel, pl, k, data) for k in range(len(rel.lojas))]
-
-    toc = [(1, "Resumo por loja", 1), (1, "Produtos em várias lojas", 2), (1, "Matriz de produtos e lojas", 3)]
-    toc += [(2, f"Matriz  –  Parte {k + 1}", 3 + k) for k in range(1, len(pl.matriz))]
     toc += [(1, f"{l.codigo}  {l.nome}", l.pagina) for l in rel.lojas]
     doc = (f'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Margem negativa por loja</title>'
            f"<style>{CSS}</style></head><body>{''.join(paginas)}</body></html>")

@@ -22,6 +22,8 @@ REFERENCE_DIR = Path(os.getenv("REFERENCE_DIR", PROJECT_ROOT / "data" / "referen
 FONTS_DIR = PROJECT_ROOT / "assets" / "fonts"
 ARQUIVO_FATO = INPUT_DIR / "fato_margem_negativa.parquet"
 ARQUIVO_DIM_UNIDADE = INPUT_DIR / "dim_unidade.parquet"
+ARQUIVO_DIM_EMAIL = INPUT_DIR / "dim_email_relatorio.parquet"
+RELATORIO_EMAIL = "ACOMPANHAMENTO MARGEM"  # valor da coluna RELATORIO que interessa a este projeto
 # Opcional: dimensão de produtos ('%IdProduto' + coluna com o nome)
 ARQUIVO_DIM_PRODUTO = INPUT_DIR / "dim_produto.parquet"
 ARQUIVO_NOMES_PDF = REFERENCE_DIR / "nomes_produto_pdf.csv"
