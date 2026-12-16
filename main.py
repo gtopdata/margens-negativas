@@ -30,7 +30,8 @@ def _escopo(g: Grupo, rel) -> tuple[str, str]:
 
 
 def main() -> int:
-    grupos, avisos = carregar_grupos()
+    sys.stdout.reconfigure(encoding="utf-8")
+    grupos, invalidos = carregar_grupos()
     teste, oculto = email_teste(), email_oculto()
     modo_teste = bool(teste)
     enviar = webhook_configurado()
@@ -40,22 +41,22 @@ def main() -> int:
     print(f"BCC (oculto): {', '.join(oculto) if oculto and not modo_teste else '-'}")
     print(f"Envio ao n8n: {'ativo' if enviar else 'DESLIGADO (N8N_WEBHOOK_URL vazio): só gera os PDFs'}")
     print(f"Recortes de relatório a gerar: {len(grupos)}")
-    for a in avisos:
-        print(f"  aviso: {a}")
+    for a in invalidos:
+        print(f"  ALERTA: {a}")
     print("=" * 70)
 
-    falhas = 0
+    alertas: list[str] = list(invalidos)
     nomes_ausentes = 0
     for g in grupos:
         rel = carregar(None if g.lojas is None else set(g.lojas))
-        pedido = "todas" if g.lojas is None else ",".join(f"{x:03d}" for x in sorted(g.lojas))
+        pedido = "todas" if g.lojas is None else ",".join(sorted(g.lojas))
         if rel is None:
             print(f"[{pedido}] sem vendas com margem negativa nas lojas válidas (Rede Top/Preceiro): nada enviado a {', '.join(g.emails)}")
             continue
         if g.lojas is not None:
-            sem = sorted(g.lojas - {l.id for l in rel.lojas})
+            sem = sorted(g.lojas - {l.codigo for l in rel.lojas})
             if sem:
-                print(f"[{pedido}] lojas sem margem negativa ou fora das bandeiras: {', '.join(f'{x:03d}' for x in sem)}")
+                print(f"[{pedido}] lojas sem margem negativa ou fora das bandeiras: {', '.join(sem)}")
 
         escopo, slug = _escopo(g, rel)
         html, toc = gerar_html(rel)
@@ -81,14 +82,19 @@ def main() -> int:
         try:
             enviar_pdf(pdf_path, para, bcc, assunto, corpo, modo_teste)
         except Exception as e:  # um recorte com falha não impede os demais
-            falhas += 1
-            print(f"   ERRO ao enviar: {e}")
+            msg = f"Falha ao enviar '{escopo}' para {', '.join(para)}: {e}"
+            alertas.append(msg)
+            print(f"   ALERTA: {msg}")
 
     if nomes_ausentes:
         print(f"Atenção: {nomes_ausentes} produtos sem nome (exibidos como 'Produto <código>'). "
               f"Coloque data/input/dim_produto.parquet para resolver.")
-    print(f"Concluído. Falhas de envio: {falhas}")
-    return 1 if falhas else 0
+    print(f"Concluído. Alertas: {len(alertas)}")
+    if alertas:  # o n8n lê o código de saída 1 e este bloco para avisar por e-mail
+        print("=== ALERTAS ===")
+        for a in alertas:
+            print(f"- {a}")
+    return 1 if alertas else 0
 
 
 if __name__ == "__main__":
