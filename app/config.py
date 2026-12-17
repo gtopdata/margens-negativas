@@ -12,6 +12,9 @@ PROJECT_ROOT = SCRIPT_DIR.parent
 
 # Pastas podem ser sobrescritas por variável de ambiente (usado no Docker)
 INPUT_DIR = Path(os.getenv("INPUT_DIR", PROJECT_ROOT / "data" / "input"))
+# Dimensões e fato podem estar em pastas diferentes; sem variável, usam INPUT_DIR.
+DIM_DIR = Path(os.getenv("DIM_DIR", INPUT_DIR))
+FATO_DIR = Path(os.getenv("FATO_DIR", INPUT_DIR))
 OUTPUT_DIR = Path(os.getenv("OUTPUT_DIR", PROJECT_ROOT / "data" / "output"))
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -20,12 +23,12 @@ print(PROJECT_ROOT)
 # --- Relatório (PDF) ---
 REFERENCE_DIR = Path(os.getenv("REFERENCE_DIR", PROJECT_ROOT / "data" / "reference"))
 FONTS_DIR = PROJECT_ROOT / "assets" / "fonts"
-ARQUIVO_FATO = INPUT_DIR / "fato_margem_negativa.parquet"
-ARQUIVO_DIM_UNIDADE = INPUT_DIR / "dim_unidade.parquet"
-ARQUIVO_DIM_EMAIL = INPUT_DIR / "dim_email_relatorio.parquet"
+ARQUIVO_FATO = FATO_DIR / "fato_margem_negativa.parquet"
+ARQUIVO_DIM_UNIDADE = DIM_DIR / "dim_unidade.parquet"
+ARQUIVO_DIM_EMAIL = DIM_DIR / "dim_email_relatorio.parquet"
 RELATORIO_EMAIL = "ACOMPANHAMENTO MARGEM"  # valor da coluna RELATORIO que interessa a este projeto
 # Opcional: dimensão de produtos ('%IdProduto' + coluna com o nome)
-ARQUIVO_DIM_PRODUTO = INPUT_DIR / "dim_produto.parquet"
+ARQUIVO_DIM_PRODUTO = DIM_DIR / "dim_produto.parquet"
 ARQUIVO_NOMES_PDF = REFERENCE_DIR / "nomes_produto_pdf.csv"
 CHROME_CANDIDATOS = [
     Path("/usr/bin/chromium"),

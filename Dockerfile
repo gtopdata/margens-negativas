@@ -1,7 +1,8 @@
 FROM python:3.14-slim
 
 ENV PYTHONUNBUFFERED=1 \
-    INPUT_DIR=/data/input \
+    DIM_DIR=/data/dimensao \
+    FATO_DIR=/data/fato \
     OUTPUT_DIR=/data/output \
     REFERENCE_DIR=/data/reference
 
