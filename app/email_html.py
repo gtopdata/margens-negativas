@@ -9,6 +9,7 @@ from datetime import date, datetime
 from html import escape
 
 from app.assinatura import bloco_assinatura, etiqueta_topo
+from app.config import data_referencia
 from app.dados import LIMIAR_MARGEM_VERMELHA, Linha, Loja, Relatorio, nome_curto
 
 NAVY, MUTED, LINE, SOFT = "#08254f", "#5f6f89", "#dde4f0", "#f3f6fb"
@@ -118,9 +119,9 @@ def _tabela_produtos_loja(loja: Loja) -> str:
 
 
 def montar_email(rel: Relatorio, escopo: str, modo: str, aviso_teste: str | None = None,
-                 hoje: date | None = None) -> str:
+                 data_ref: date | None = None) -> str:
     """modo: 'unica' (uma loja), 'varias' (conjunto de lojas) ou 'todas' (rede inteira)."""
-    d = (hoje or date.today()).strftime("%d/%m/%Y")
+    d = (data_ref or data_referencia()).strftime("%d/%m/%Y")  # dado é sempre do dia anterior
     n = len(rel.lojas)
     if modo == "unica":
         unidade = escape(escopo.removeprefix("Loja ").replace(" ", " - ", 1))  # '007 - Bela Vista'
@@ -134,7 +135,7 @@ def montar_email(rel: Relatorio, escopo: str, modo: str, aviso_teste: str | None
         sub = f"Todas as lojas ({n} unidades)"
     resumo = (
         f'<div style="font-size:14px;color:#33415c;line-height:1.55;margin-top:16px">'
-        f"Bom dia. Segue o relatório de margem negativa {alvo}: {rel.n_produtos} produtos vendidos com "
+        f"Bom dia. Segue o relatório de margem negativa {alvo}, com as vendas de {d}: {rel.n_produtos} produtos vendidos com "
         f"margem negativa, somando <b>{_brl(rel.venda_total)}</b> em vendas "
         f"({_pct(rel.pct_oferta)} em oferta).</div>"
     )

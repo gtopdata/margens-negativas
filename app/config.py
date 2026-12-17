@@ -1,10 +1,16 @@
 '''imports'''
 import os
+from datetime import date, timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 load_dotenv()
+
+def data_referencia() -> date:
+    """Data a que os números se referem: o parquet chega sempre com o dia anterior (D-1)."""
+    return date.today() - timedelta(days=1)
+
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 

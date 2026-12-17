@@ -14,7 +14,7 @@ from functools import lru_cache
 
 from PIL import ImageFont
 
-from app.config import FONTS_DIR
+from app.config import FONTS_DIR, data_referencia
 from app.dados import LIMIAR_MARGEM_VERMELHA, Linha, Loja, Produto, Relatorio, nome_curto
 
 # ---------------------------------------------------------------- paleta (do PDF modelo)
@@ -151,7 +151,7 @@ def pagina(id_: str, corpo: str, ativo: str, n: int, total: int, primeira_loja: 
     )
     rodape = (
         el("a foot-line", width=w - 2 * MARG, top=h - 32)
-        + el("a foot-txt", f"Relatório gerado em {data}   •   Período das vendas não informado", top=h - 25.8)
+        + el("a foot-txt", f"Vendas de {data}", top=h - 25.8)
         + el("a foot-num r", f"{pg2(n)}  /  {pg2(total)}", top=h - 25.5, right=MARG)
     )
     cls = "page land" if land else "page"
@@ -380,8 +380,7 @@ def pg_produtos(rel: Relatorio, pl: Plano, data: str) -> str:
     ajustes = (
         f"O Sellout está preenchido em {num(rel.sellout_linhas, 0)} das {num(rel.n_linhas, 0)} linhas e aparece como traço nas demais. "
         f"A base já traz a margem de contribuição em reais ({brl(rel.mc_total)} no total): use-a para priorizar os maiores prejuízos.<br>"
-        "O Comercial pode revisar as ofertas comuns e cada loja pode conferir seus descontos locais. "
-        "Inclua também o período das vendas para separar ocorrências do dia de problemas que se repetem ao longo da semana."
+        "O Comercial pode revisar as ofertas comuns e cada loja pode conferir seus descontos locais."
     )
     c += el("a", ajustes, left=37, top=base + 26.8, width=520, font="400 8.3pt/12.4pt 'Lato'", white_space="normal")
     return pagina("p-produtos", c, "produtos", 2, pl.total, rel.lojas[0].codigo, data)
@@ -573,9 +572,9 @@ def _linha_loja(ln: Linha, n_lojas: int, y: float, h: float, fs: float, fs_nome:
 
 
 # ---------------------------------------------------------------- documento
-def gerar_html(rel: Relatorio, hoje: date | None = None) -> tuple[str, list[tuple[int, str, int]]]:
+def gerar_html(rel: Relatorio, data_ref: date | None = None) -> tuple[str, list[tuple[int, str, int]]]:
     """Retorna (html, sumário para os marcadores do PDF: (nível, título, página))."""
-    data = (hoje or date.today()).strftime("%d/%m/%Y")
+    data = (data_ref or data_referencia()).strftime("%d/%m/%Y")  # dado é sempre do dia anterior
     global _nav_atual
     unica = len(rel.lojas) == 1
     _nav_atual = [] if unica else (NAV if rel.multi else _NAV_SEM_MULTI)
