@@ -9,6 +9,7 @@ import hashlib
 
 from app.config import OUTPUT_DIR
 from app.dados import carregar
+from app.email_html import montar_email
 from app.destinatarios import Grupo, carregar_grupos, email_oculto, email_teste
 from app.pdf import html_para_pdf
 from app.relatorio import gerar_html
@@ -75,17 +76,20 @@ def gerar_envios() -> dict:
         nomes_ausentes = max(nomes_ausentes, rel.nomes_ausentes)
 
         assunto = f"{TITULO} - {escopo}"
-        corpo = f"Segue em anexo o relatório \"{TITULO}\" ({escopo})."
+        modo = "todas" if g.lojas is None else ("unica" if len(rel.lojas) == 1 else "varias")
+        aviso = None
         if modo_teste:
             assunto = f"[TESTE] {assunto}"
-            corpo += f"\n\nENVIO DE TESTE. Em produção iria para: {', '.join(g.emails)}"
+            aviso = f"Em produção este e-mail iria para: {', '.join(g.emails)}."
             para, bcc = teste, []
         else:
             para, bcc = g.emails, oculto
+        corpo_html = montar_email(rel, escopo, modo, aviso)
+        corpo = f'Segue em anexo o relatório "{TITULO}" ({escopo}).' + (f"\n\nENVIO DE TESTE. {aviso}" if aviso else "")
 
         log(f"[{pedido}] {escopo}: {toc[-1][2]} págs -> {pdf_path.name} | para: {', '.join(para)}")
         envios.append({
-            "escopo": escopo, "para": para, "bcc": bcc, "assunto": assunto, "corpo": corpo,
+            "escopo": escopo, "para": para, "bcc": bcc, "assunto": assunto, "corpo": corpo, "corpo_html": corpo_html,
             "anexos": [str(pdf_path)], "modo_teste": modo_teste, "para_original": g.emails,
         })
 

@@ -10,6 +10,7 @@ Executar:  uvicorn servidor:app --host 0.0.0.0 --port 8000
 """
 import os
 import threading
+from datetime import date, datetime
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
@@ -34,8 +35,24 @@ def saude() -> dict:
     return {"status": "ok"}
 
 
+def _exigir_base_do_dia() -> None:
+    """Proteção: se o fato não foi atualizado hoje, os números seriam de outro dia. Melhor falhar do que enviar errado."""
+    base = config.ARQUIVO_FATO
+    if not base.exists():
+        raise HTTPException(status_code=412, detail=f"Base não encontrada: {base.name}")
+    atualizada = datetime.fromtimestamp(base.stat().st_mtime)
+    if atualizada.date() != date.today():
+        raise HTTPException(
+            status_code=412,
+            detail=f"Base desatualizada: {base.name} foi atualizado pela última vez em {atualizada:%d/%m/%Y %H:%M}. "
+                   "Nenhum e-mail foi enviado. Aguarde a atualização da base ou use forcar=true.",
+        )
+
+
 @app.post("/gerar", dependencies=[Depends(autenticar)])
-def gerar() -> dict:
+def gerar(forcar: bool = Query(False, description="gera mesmo com a base desatualizada")) -> dict:
+    if not forcar and os.environ.get("EXIGIR_BASE_DO_DIA", "1") != "0":
+        _exigir_base_do_dia()
     if not _trava.acquire(blocking=False):
         raise HTTPException(status_code=409, detail="Já existe uma geração em andamento")
     try:

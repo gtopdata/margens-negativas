@@ -5,7 +5,7 @@
       "parameters": {
         "height": 300,
         "width": 520,
-        "content": "## Margens negativas - envio diário\nO n8n chama o serviço (container margens-negativas) pela rede interna, **sem HTTPS e sem SSH**.\n\n1. POST /gerar gera um PDF por destinatário e devolve o manifesto (quem recebe o quê).\n2. Para cada envio com destinatário: baixa o PDF (GET /arquivo) e envia o e-mail (Para + BCC oculto).\n3. Alertas (e-mail inválido etc.) e falhas de envio chegam por e-mail, sem interromper os demais.\n\nTrocar TROQUE_PELO_API_TOKEN pelo API_TOKEN do .env nos nós HTTP. Trava de teste: EMAIL_TESTE no .env."
+        "content": "## Margens negativas - envio diário\nO n8n chama o serviço (container margens-negativas) pela rede interna, **sem HTTPS e sem SSH**.\n\n1. POST /gerar gera um PDF por destinatário e devolve o manifesto (quem recebe o quê).\n2. Para cada envio com destinatário: baixa o PDF (GET /arquivo) e envia o e-mail (Para + BCC oculto).\n3. Se a base do dia não foi atualizada (erro 412) ou a geração falha, nada é enviado e você recebe um aviso.\n4. Alertas (e-mail inválido etc.) e falhas de envio chegam por e-mail, sem interromper os demais.\n\nTrocar TROQUE_PELO_API_TOKEN pelo API_TOKEN do .env nos nós HTTP. Trava de teste: EMAIL_TESTE no .env."
       },
       "id": "7a1c0b52-0d1a-4c37-9a10-000000000001",
       "name": "Notas",
@@ -60,7 +60,8 @@
       "position": [
         240,
         200
-      ]
+      ],
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -153,12 +154,12 @@
         "fromEmail": "relatorios@SEU_DOMINIO.com.br",
         "toEmail": "={{ $('Separar envios').item.json.para.join(',') }}",
         "subject": "={{ $('Separar envios').item.json.assunto }}",
-        "emailFormat": "text",
-        "text": "={{ $('Separar envios').item.json.corpo }}",
+        "emailFormat": "html",
         "options": {
           "attachments": "anexo",
           "bccEmail": "={{ ($('Separar envios').item.json.bcc || []).join(',') }}"
-        }
+        },
+        "html": "={{ $('Separar envios').item.json.corpo_html }}"
       },
       "id": "7a1c0b52-0d1a-4c37-9a10-000000000007",
       "name": "Enviar e-mail",
@@ -268,6 +269,30 @@
           "name": "SMTP"
         }
       }
+    },
+    {
+      "parameters": {
+        "fromEmail": "relatorios@SEU_DOMINIO.com.br",
+        "toEmail": "edgar.souza@redetop.com.br",
+        "subject": "ALERTA - Margens negativas: relatório NÃO gerado",
+        "emailFormat": "text",
+        "text": "={{ 'Nenhum e-mail de margem negativa foi enviado hoje.\\n\\nMotivo: ' + ($json.error && $json.error.message ? $json.error.message : JSON.stringify($json.error || $json).slice(0, 1500)) + '\\n\\n' + (($json.error && $json.error.description) ? $json.error.description : '') }}",
+        "options": {}
+      },
+      "id": "7a1c0b52-0d1a-4c37-9a10-000000000012",
+      "name": "Avisar falha na geração",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        -60
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP"
+        }
+      }
     }
   ],
   "connections": {
@@ -292,6 +317,13 @@
           },
           {
             "node": "Houve alerta?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avisar falha na geração",
             "type": "main",
             "index": 0
           }

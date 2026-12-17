@@ -209,6 +209,8 @@ class Plano:
 
 
 def planejar(rel: Relatorio) -> Plano:
+    if len(rel.lojas) == 1:  # uma loja só: o resumo repetiria a própria página da loja
+        return Plano([], {}, total=1, p_matriz0=1, p_loja0=1)
     if not rel.multi:  # só Resumo + páginas das lojas
         return Plano([], {}, total=1 + len(rel.lojas), p_matriz0=2, p_loja0=2)
     paginas: list[list[Produto]] = [[]]
@@ -477,7 +479,8 @@ def pg_loja(rel: Relatorio, pl: Plano, i: int, data: str) -> str:
     n = len(rel.lojas)
     linhas = loja.linhas
     c = el("a mx", f"{loja.codigo}&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;{esc(loja.nome)}", left=25, top=35.0, font_size=20.5, line_height="26pt")
-    c += el("a b r", f"Loja {i + 1} de {n}", right=MARG, top=45.2, font="700 9pt/12pt 'Lato'", color=MUTED)
+    if n > 1:
+        c += el("a b r", f"Loja {i + 1} de {n}", right=MARG, top=45.2, font="700 9pt/12pt 'Lato'", color=MUTED)
     c += kpis(68, 47, 7.0, 22.5, [
         ("Vendas com margem negativa", brl(loja.venda), True), ("Produtos distintos", str(loja.n_produtos), False),
         ("Só nesta loja", str(loja.so_nesta), False), ("Em várias lojas", str(loja.em_varias), False),
@@ -533,7 +536,8 @@ def pg_loja(rel: Relatorio, pl: Plano, i: int, data: str) -> str:
     if i > 0:
         ant = rel.lojas[i - 1].codigo
         c += el("a lnk", f"‹ Loja {ant}", left=39, top=791.1, font="700 8.1pt/14pt 'Lato'", href=f"#loja-{ant}")
-    c += el("a lnk c", "Voltar ao resumo", left=PW / 2 - 60, top=791.1, width=120, font="700 8.1pt/14pt 'Lato'", href="#p-resumo")
+    if n > 1:
+        c += el("a lnk c", "Voltar ao resumo", left=PW / 2 - 60, top=791.1, width=120, font="700 8.1pt/14pt 'Lato'", href="#p-resumo")
     if i < n - 1:
         prox = rel.lojas[i + 1].codigo
         c += el("a lnk r", f"Loja {prox} ›", right=MARG, top=791.1, font="700 8.1pt/14pt 'Lato'", href=f"#loja-{prox}")
@@ -573,13 +577,14 @@ def gerar_html(rel: Relatorio, hoje: date | None = None) -> tuple[str, list[tupl
     """Retorna (html, sumário para os marcadores do PDF: (nível, título, página))."""
     data = (hoje or date.today()).strftime("%d/%m/%Y")
     global _nav_atual
-    _nav_atual = NAV if rel.multi else _NAV_SEM_MULTI
+    unica = len(rel.lojas) == 1
+    _nav_atual = [] if unica else (NAV if rel.multi else _NAV_SEM_MULTI)
     pl = planejar(rel)
     for k, loja in enumerate(rel.lojas):
         loja.pagina = pl.p_loja0 + k
 
-    paginas = [pg_resumo(rel, pl, data)]
-    toc = [(1, "Resumo por loja", 1)]
+    paginas = [] if unica else [pg_resumo(rel, pl, data)]
+    toc = [] if unica else [(1, "Resumo por loja", 1)]
     if rel.multi:
         paginas.append(pg_produtos(rel, pl, data))
         paginas += [pg_matriz(rel, pl, k, data) for k in range(len(pl.matriz))]
