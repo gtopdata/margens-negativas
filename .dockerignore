@@ -2,5 +2,6 @@
 .git
 .env
 data
+n8n
 **/__pycache__
 pode_apagar.py

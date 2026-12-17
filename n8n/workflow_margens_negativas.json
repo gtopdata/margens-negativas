@@ -3,17 +3,17 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Fluxo 1 - Agendamento\nTodo dia às 07:00 executa o container no servidor via SSH.\nO script gera um PDF por destinatário/recorte de lojas e faz um POST no webhook para cada um.\nSe houver e-mail inválido ou falha de envio, o script segue com os demais, termina com código 1 e o aviso sai por e-mail para você.\n\n## Fluxo 2 - Envio\nRecebe cada PDF e envia por e-mail (Para + BCC oculto).\nDestinatários, BCC (EMAIL_OCULTO) e a trava EMAIL_TESTE vêm do .env do script.\nO webhook só responde depois do envio; se o e-mail falhar, o script registra o alerta.",
-        "height": 260,
-        "width": 420
+        "height": 300,
+        "width": 520,
+        "content": "## Margens negativas - envio diário\nO n8n chama o serviço (container margens-negativas) pela rede interna, **sem HTTPS e sem SSH**.\n\n1. POST /gerar gera um PDF por destinatário e devolve o manifesto (quem recebe o quê).\n2. Para cada envio com destinatário: baixa o PDF (GET /arquivo) e envia o e-mail (Para + BCC oculto).\n3. Alertas (e-mail inválido etc.) e falhas de envio chegam por e-mail, sem interromper os demais.\n\nTrocar TROQUE_PELO_API_TOKEN pelo API_TOKEN do .env nos nós HTTP. Trava de teste: EMAIL_TESTE no .env."
       },
-      "id": "5f0f6a52-0d1a-4c37-9a10-000000000001",
+      "id": "7a1c0b52-0d1a-4c37-9a10-000000000001",
       "name": "Notas",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -200,
-        -60
+        -120,
+        -80
       ]
     },
     {
@@ -21,79 +21,189 @@
         "rule": {
           "interval": [
             {
-              "field": "days",
-              "daysInterval": 1,
-              "triggerAtHour": 7,
-              "triggerAtMinute": 0
+              "field": "cronExpression",
+              "expression": "0 7 * * *"
             }
           ]
         }
       },
-      "id": "5f0f6a52-0d1a-4c37-9a10-000000000002",
+      "id": "7a1c0b52-0d1a-4c37-9a10-000000000002",
       "name": "Todo dia 07:00",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        300,
-        120
+        0,
+        200
       ]
     },
     {
       "parameters": {
-        "command": "docker run --rm --env-file /DKR/volumes/scripts/ti/margens-negativas/.env -v /DKR/volumes/scripts/MOUNT-BI/analytics/dimensao_publica:/data/dimensao:ro -v /DKR/volumes/scripts/MOUNT-BI/analytics/gestao_diaria:/data/fato:ro -v /DKR/volumes/scripts/ti/margens-negativas/data/output:/data/output margens-negativas"
-      },
-      "id": "5f0f6a52-0d1a-4c37-9a10-000000000003",
-      "name": "Gerar relatório (docker run)",
-      "type": "n8n-nodes-base.ssh",
-      "typeVersion": 1,
-      "position": [
-        540,
-        120
-      ],
-      "credentials": {
-        "sshPassword": {
-          "id": "",
-          "name": "SSH servidor Linux"
+        "method": "POST",
+        "url": "http://margens-negativas:8000/gerar",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Token",
+              "value": "TROQUE_PELO_API_TOKEN"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 1800000
         }
       },
+      "id": "7a1c0b52-0d1a-4c37-9a10-000000000003",
+      "name": "Gerar relatórios",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "envios",
+        "options": {}
+      },
+      "id": "7a1c0b52-0d1a-4c37-9a10-000000000004",
+      "name": "Separar envios",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.para.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7a1c0b52-0d1a-4c37-9a10-000000000005",
+      "name": "Tem destinatário?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://margens-negativas:8000/arquivo",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "caminho",
+              "value": "={{ $json.anexos[0] }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Token",
+              "value": "TROQUE_PELO_API_TOKEN"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "anexo"
+            }
+          }
+        }
+      },
+      "id": "7a1c0b52-0d1a-4c37-9a10-000000000006",
+      "name": "Baixar PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        280
+      ],
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "httpMethod": "POST",
-        "path": "margens-negativas-email",
-        "options": {},
-        "responseMode": "lastNode",
-        "responseData": "firstEntryJson"
-      },
-      "id": "5f0f6a52-0d1a-4c37-9a10-000000000004",
-      "name": "Webhook recebe PDF",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "position": [
-        300,
-        380
-      ],
-      "webhookId": "5f0f6a52-0d1a-4c37-9a10-0000000000a1"
-    },
-    {
-      "parameters": {
         "fromEmail": "relatorios@SEU_DOMINIO.com.br",
-        "toEmail": "={{ $json.body.para.replace(/;/g, ',') }}",
-        "subject": "={{ $json.body.assunto }}",
+        "toEmail": "={{ $('Separar envios').item.json.para.join(',') }}",
+        "subject": "={{ $('Separar envios').item.json.assunto }}",
         "emailFormat": "text",
-        "text": "={{ $json.body.corpo }}",
+        "text": "={{ $('Separar envios').item.json.corpo }}",
         "options": {
-          "attachments": "arquivo"
-        },
-        "bccEmail": "={{ ($json.body.bcc || '').replace(/;/g, ',') }}"
+          "attachments": "anexo",
+          "bccEmail": "={{ ($('Separar envios').item.json.bcc || []).join(',') }}"
+        }
       },
-      "id": "5f0f6a52-0d1a-4c37-9a10-000000000005",
+      "id": "7a1c0b52-0d1a-4c37-9a10-000000000007",
       "name": "Enviar e-mail",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [
-        540,
+        1140,
+        280
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const itens = $input.all();\nconst linhas = itens.map((it, i) => {\n  let assunto = '(não identificado)', para = '';\n  try { const o = $('Separar envios').itemMatching(i).json; assunto = o.assunto || assunto; para = (o.para || []).join(', '); } catch (e) {}\n  const err = it.json && it.json.error;\n  const msg = typeof err === 'string' ? err : (err && (err.message || err.description)) || JSON.stringify(it.json || {});\n  return '- ' + assunto + ' -> ' + para + ': ' + String(msg).slice(0, 300);\n});\nreturn [{ json: { texto: 'Falha ao enviar ' + itens.length + ' e-mail(s) (os demais foram enviados):\\n' + linhas.join('\\n') } }];"
+      },
+      "id": "7a1c0b52-0d1a-4c37-9a10-000000000008",
+      "name": "Resumir falhas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "relatorios@SEU_DOMINIO.com.br",
+        "toEmail": "edgar.souza@redetop.com.br",
+        "subject": "ALERTA - Margens negativas: falha no envio",
+        "emailFormat": "text",
+        "text": "={{ $json.texto }}",
+        "options": {}
+      },
+      "id": "7a1c0b52-0d1a-4c37-9a10-000000000009",
+      "name": "Avisar falhas por e-mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1580,
         380
       ],
       "credentials": {
@@ -109,17 +219,16 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "loose"
+            "typeValidation": "strict"
           },
           "conditions": [
             {
-              "id": "c1",
-              "leftValue": "={{ ($json.code ?? 1) !== 0 }}",
-              "rightValue": "",
+              "id": "c2",
+              "leftValue": "={{ $json.alertas.length }}",
+              "rightValue": 0,
               "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
+                "type": "number",
+                "operation": "gt"
               }
             }
           ],
@@ -127,31 +236,31 @@
         },
         "options": {}
       },
-      "id": "5f0f6a52-0d1a-4c37-9a10-000000000006",
+      "id": "7a1c0b52-0d1a-4c37-9a10-000000000010",
       "name": "Houve alerta?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        780,
-        120
+        480,
+        100
       ]
     },
     {
       "parameters": {
         "fromEmail": "relatorios@SEU_DOMINIO.com.br",
         "toEmail": "edgar.souza@redetop.com.br",
-        "subject": "ALERTA - Margens negativas: falha no envio",
+        "subject": "ALERTA - Margens negativas: atenção na geração",
         "emailFormat": "text",
-        "text": "={{ $json.error ? 'Erro ao executar o script no servidor: ' + $json.error : (($json.stdout || '').split('=== ALERTAS ===').pop() + '\\n\\n' + ($json.stderr || '')) }}",
+        "text": "={{ 'Pontos de atenção na geração do relatório (os envios seguiram normalmente):\\n' + $json.alertas.map(a => '- ' + a).join('\\n') }}",
         "options": {}
       },
-      "id": "5f0f6a52-0d1a-4c37-9a10-000000000007",
-      "name": "Avisar falha",
+      "id": "7a1c0b52-0d1a-4c37-9a10-000000000011",
+      "name": "Avisar alertas por e-mail",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [
-        1020,
-        100
+        700,
+        60
       ],
       "credentials": {
         "smtp": {
@@ -166,14 +275,53 @@
       "main": [
         [
           {
-            "node": "Gerar relatório (docker run)",
+            "node": "Gerar relatórios",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Webhook recebe PDF": {
+    "Gerar relatórios": {
+      "main": [
+        [
+          {
+            "node": "Separar envios",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Houve alerta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar envios": {
+      "main": [
+        [
+          {
+            "node": "Tem destinatário?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem destinatário?": {
+      "main": [
+        [
+          {
+            "node": "Baixar PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Baixar PDF": {
       "main": [
         [
           {
@@ -184,11 +332,23 @@
         ]
       ]
     },
-    "Gerar relatório (docker run)": {
+    "Enviar e-mail": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Resumir falhas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resumir falhas": {
       "main": [
         [
           {
-            "node": "Houve alerta?",
+            "node": "Avisar falhas por e-mail",
             "type": "main",
             "index": 0
           }
@@ -199,7 +359,7 @@
       "main": [
         [
           {
-            "node": "Avisar falha",
+            "node": "Avisar alertas por e-mail",
             "type": "main",
             "index": 0
           }
@@ -209,6 +369,7 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
   }
 }

@@ -1,0 +1,27 @@
+# Serviço de produção.
+# Uso:  cp .env.example .env  -> preencha (API_TOKEN, DADOS_BI...) -> docker compose up -d --build
+services:
+  # API que o n8n chama todo dia para gerar os relatórios
+  margens-negativas:
+    build: .
+    image: margens-negativas
+    container_name: margens-negativas
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: America/Sao_Paulo
+    volumes:
+      # DADOS_BI = compartilhamento analytics montado NO SERVIDOR (CIFS); este projeto só lê (:ro)
+      - ${DADOS_BI:?defina DADOS_BI no .env}/gestao_diaria:/data/fato:ro
+      - ${DADOS_BI}/dimensao_publica:/data/dimensao:ro
+      # PDFs gerados (o n8n baixa por /arquivo)
+      - ./data/output:/data/output
+    # Rede compartilhada com o n8n: no n8n a URL é http://margens-negativas:8000 (a porta não é publicada no host)
+    networks:
+      - default
+      - rede_n8n
+
+networks:
+  rede_n8n:
+    external: true
+    name: n8n_default   # rede do container n8n (docker inspect n8n)
