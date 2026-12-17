@@ -114,6 +114,15 @@ def _col(df: pd.DataFrame, *candidatos: str) -> str:
     raise KeyError(f"Coluna não encontrada: {candidatos} em {list(df.columns)}")
 
 
+def pct_oferta(df: pd.DataFrame) -> float:
+    """Parcela (%) do valor vendido que estava marcada como oferta.
+    Considera só vendas positivas: estornos/devoluções (venda negativa) reduziriam o total e poderiam
+    levar a parcela acima de 100%."""
+    pos = df[df["venda"] > 0]
+    total = float(pos["venda"].sum())
+    return float(pos.loc[pos["oferta"] == 1, "venda"].sum()) / total * 100 if total > 0 else 0.0
+
+
 def nome_curto(nome: str, limite: int = 24) -> str:
     """Versão enxuta do nome do produto para títulos e para a coluna 'Maior venda'."""
     if re.fullmatch(r"Produto \d+", nome):
@@ -237,7 +246,7 @@ def carregar(lojas: set[str] | None = None) -> Relatorio | None:
         loja.n_produtos = len(ordem)
         loja.so_nesta = sum(1 for c in ordem if produtos[int(c)].n_lojas == 1)
         loja.em_varias = loja.n_produtos - loja.so_nesta
-        loja.pct_oferta = float(g.loc[g["oferta"] == 1, "venda"].sum() / loja.venda * 100) if loja.venda else 0.0
+        loja.pct_oferta = pct_oferta(g)
         loja.maior_venda = nome_curto(nomes[int(ordem[0])]) if ordem else "–"
         lojas.append(loja)
 
@@ -254,7 +263,7 @@ def carregar(lojas: set[str] | None = None) -> Relatorio | None:
     rel = Relatorio(
         lojas=lojas, produtos=produtos, multi=multi, venda_total=venda_total, mc_total=float(fato["mc"].sum()),
         n_linhas=len(fato), n_produtos=len(produtos), n_so_uma=n_so_uma, n_varias=n_varias,
-        pct_oferta=float(fato.loc[fato["oferta"] == 1, "venda"].sum() / venda_total * 100),
+        pct_oferta=pct_oferta(fato),
         pct_multi=venda_multi / venda_total * 100, faixas=faixas, insights=[],
         nomes_ausentes=sum(1 for c, n in nomes.items() if n.startswith("Produto ")),
         sellout_linhas=int((fato["sellout"] != 0).sum()),

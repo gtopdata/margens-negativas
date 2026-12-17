@@ -271,7 +271,7 @@ def pg_resumo(rel: Relatorio, pl: Plano, data: str) -> str:
     y += 9.5
     c += el("a b", "Como ler o resumo", left=25, top=y, font="700 8.8pt/12pt 'Lato'", color=NAVY)
     c += el("a", "“Só nesta” conta produtos com margem negativa apenas na loja da linha. “Em várias” conta os que também aparecem em outra loja.<br>"
-            "“Em oferta” indica a parcela das vendas da loja marcada como oferta. “Maior venda” identifica o produto com maior valor vendido.",
+            "“Em oferta”: parcela do valor vendido marcada como oferta (sem estornos). “Maior venda”: produto de maior valor vendido.",
             left=25, top=y + 13, font="400 8.1pt/12.3pt 'Lato'", white_space="normal")
     c += el("a panel", "", left=25, top=y + 42.7, width=545.28, height=27)
     c += el("a b", "Somamos a coluna Total R$ para mostrar as vendas com margem negativa. Para medir o prejuízo, valide a margem em reais no Qlik.",

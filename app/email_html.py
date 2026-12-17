@@ -14,6 +14,10 @@ from app.dados import LIMIAR_MARGEM_VERMELHA, Linha, Loja, Relatorio, nome_curto
 
 NAVY, MUTED, LINE, SOFT = "#08254f", "#5f6f89", "#dde4f0", "#f3f6fb"
 NEG, AMBAR_TX, BG_NEG, BG_AMBAR = "#b83a47", "#8a5a00", "#fbe3e5", "#fff1d6"
+LEGENDA_OFERTA = (
+    "% vendido em oferta: parte do valor vendido (R$) que estava marcada como oferta; o restante foi vendido fora de "
+    "oferta. Ex.: 25% = um quarto do valor vendido foi em oferta. Estornos e devoluções não entram nessa conta."
+)
 TD = "padding:7px 8px;border-bottom:1px solid #e8edf6;font-size:12px;"
 
 
@@ -65,9 +69,9 @@ def _indicadores(rel: Relatorio, unica: bool) -> str:
     if not unica:
         cab.append("Em várias lojas")
         val.append(_cell(str(rel.n_varias)))
-    cab.append("Vendas em oferta")
+    cab.append("% vendido em oferta")
     val.append(_cell(_pct(rel.pct_oferta)))
-    return _tabela("Resumo", cab, [f"<tr>{''.join(val)}</tr>"], w0="34%")
+    return _tabela("Resumo", cab, [f"<tr>{''.join(val)}</tr>"], LEGENDA_OFERTA, w0="34%")
 
 
 def _tabela_lojas(rel: Relatorio) -> str:
@@ -79,7 +83,7 @@ def _tabela_lojas(rel: Relatorio) -> str:
     ]
     return _tabela(
         f"Lojas com maior venda com margem negativa ({len(top)} de {len(rel.lojas)})",
-        ["Unidade", "Produtos", "Vendas (R$)", "Em oferta"], linhas,
+        ["Unidade", "Produtos", "Vendas (R$)", "% vendido em oferta"], linhas, LEGENDA_OFERTA,
     )
 
 
