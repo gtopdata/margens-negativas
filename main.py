@@ -88,7 +88,7 @@ def main() -> int:
 
     if nomes_ausentes:
         print(f"Atenção: {nomes_ausentes} produtos sem nome (exibidos como 'Produto <código>'). "
-              f"Coloque data/input/dim_produto.parquet para resolver.")
+              f"Verifique o dim_produto.parquet na pasta de dimensões.")
     print(f"Concluído. Alertas: {len(alertas)}")
     if alertas:  # o n8n lê o código de saída 1 e este bloco para avisar por e-mail
         print("=== ALERTAS ===")

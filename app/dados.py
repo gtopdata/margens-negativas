@@ -11,7 +11,6 @@ from app.config import (
     ARQUIVO_DIM_PRODUTO,
     ARQUIVO_DIM_UNIDADE,
     ARQUIVO_FATO,
-    ARQUIVO_NOMES_PDF,
 )
 
 LIMIAR_MARGEM_VERMELHA = -20.0  # margens <= -20% aparecem em vermelho
@@ -137,11 +136,8 @@ def nome_curto(nome: str, limite: int = 24) -> str:
 
 
 def _nomes_produto(codigos: list[int]) -> dict[int, str]:
-    """Nome por código: dimensão de produtos (se existir) > nomes do PDF modelo > 'Produto <código>'."""
+    """Nome por código, vindo da dimensão de produtos; sem ela, 'Produto <código>'."""
     nomes: dict[int, str] = {}
-    if ARQUIVO_NOMES_PDF.exists():
-        df = pd.read_csv(ARQUIVO_NOMES_PDF, encoding="utf-8")
-        nomes.update(dict(zip(df["codigo"].astype(int), df["nome"].astype(str))))
     if ARQUIVO_DIM_PRODUTO.exists():
         dp = pd.read_parquet(ARQUIVO_DIM_PRODUTO)
         c_id = _col(dp, "%IdProduto", "IdProduto", "Código Produto")

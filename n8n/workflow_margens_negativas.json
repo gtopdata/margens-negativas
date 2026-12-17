@@ -40,7 +40,7 @@
     },
     {
       "parameters": {
-        "command": "docker run --rm --env-file /DKR/volumes/scripts/ti/margens-negativas/.env -v /DKR/volumes/scripts/MOUNT-BI/analytics/dimensao_publica:/data/dimensao:ro -v /DKR/volumes/scripts/MOUNT-BI/analytics/gestao_diaria:/data/fato:ro -v /DKR/volumes/scripts/ti/margens-negativas/data/reference:/data/reference:ro -v /DKR/volumes/scripts/ti/margens-negativas/data/output:/data/output margens-negativas"
+        "command": "docker run --rm --env-file /DKR/volumes/scripts/ti/margens-negativas/.env -v /DKR/volumes/scripts/MOUNT-BI/analytics/dimensao_publica:/data/dimensao:ro -v /DKR/volumes/scripts/MOUNT-BI/analytics/gestao_diaria:/data/fato:ro -v /DKR/volumes/scripts/ti/margens-negativas/data/output:/data/output margens-negativas"
       },
       "id": "5f0f6a52-0d1a-4c37-9a10-000000000003",
       "name": "Gerar relatório (docker run)",

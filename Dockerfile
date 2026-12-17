@@ -3,8 +3,7 @@ FROM python:3.14-slim
 ENV PYTHONUNBUFFERED=1 \
     DIM_DIR=/data/dimensao \
     FATO_DIR=/data/fato \
-    OUTPUT_DIR=/data/output \
-    REFERENCE_DIR=/data/reference
+    OUTPUT_DIR=/data/output
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends chromium \
